@@ -13,8 +13,6 @@ namespace GreenCharge.API.Services.EnergyMix
 
             var response = await carbonIntensityClient.GetGenerationAsync(from, to, ct);
 
-            // An empty list is a valid answer for a collection endpoint (200 []),
-            // so missing data is not treated as an error here, unlike in BestChargingWindowService.
             if (response.Data is null or []) return [];
 
             return response.Data

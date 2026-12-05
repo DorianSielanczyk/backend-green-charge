@@ -12,6 +12,7 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace GreenCharge.API.Tests.Integration.Endpoints;
 
+// tests for the BestChargingWindow endpoint, which returns the best charging window based on the carbon intensity data.
 public class BestChargingWindowEndpointTests(WebApplicationFactory<Program> factory)
     : IClassFixture<WebApplicationFactory<Program>>
 {

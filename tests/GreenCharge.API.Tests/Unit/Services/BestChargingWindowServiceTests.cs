@@ -7,6 +7,7 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace GreenCharge.API.Tests.Unit.Services;
 
+// tests for BestChargingWindowService, which is the service that calculates the best charging window based on the carbon intensity data.
 public class BestChargingWindowServiceTests
 {
     private static readonly DateTimeOffset Midnight = new(2026, 12, 5, 0, 0, 0, TimeSpan.Zero);
