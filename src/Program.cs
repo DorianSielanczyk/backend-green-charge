@@ -1,6 +1,8 @@
 using GreenCharge.API.Clients;
 using GreenCharge.API.Configuration;
 using GreenCharge.API.Services;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -8,20 +10,41 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 
 builder.Services.AddControllers();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
 
+// Add swagger
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
+
+builder.Services.AddProblemDetails();
+
+// Hybrid Cache
+builder.Services.AddHybridCache();
+
+// Option Builder
 builder.Services
     .AddOptions<CarbonIntensityOptions>()
     .Bind(builder.Configuration.GetSection(CarbonIntensityOptions.SectionName))
     .ValidateDataAnnotations()
     .ValidateOnStart();
 
+// Http Client + Resilience
 builder.Services.AddHttpClient<ICarbonIntensityClient, CarbonIntensityClient>((sp, client) =>
 {
     var options = sp.GetRequiredService<IOptions<CarbonIntensityOptions>>().Value;
     client.BaseAddress = new Uri(options.BaseUrl);
-});
+})
+.AddStandardResilienceHandler()
+.Configure(builder.Configuration.GetSection($"{CarbonIntensityOptions.SectionName}:Resilience"));
+
+// Rate Limiter
+builder.Services.AddRateLimiter(options =>
+    options.AddFixedWindowLimiter("default", limiter =>
+    {
+        limiter.PermitLimit = 60;
+        limiter.Window = TimeSpan.FromMinutes(1);
+    }));
+
+builder.Services.AddScoped<ICarbonIntensityClient, CachedCarbonIntensityClient>();
 builder.Services.AddScoped<IEnergyMixService, EnergyMixService>();
 
 builder.Services.AddSingleton(TimeProvider.System);
@@ -32,10 +55,15 @@ var app = builder.Build();
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.UseSwagger();
+    app.UseSwaggerUI();           
 }
 
 app.UseHttpsRedirection();
+
+app.UseRateLimiter();
+
+app.UseExceptionHandler();
 
 app.UseAuthorization();
 

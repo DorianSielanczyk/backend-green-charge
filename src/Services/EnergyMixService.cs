@@ -1,12 +1,14 @@
-﻿using GreenCharge.API.Enums;
-using GreenCharge.API.Clients;
+﻿using GreenCharge.API.Clients;
 using GreenCharge.API.DTOs;
+using GreenCharge.API.Enums;
+using Microsoft.Extensions.Caching.Hybrid;
 
 namespace GreenCharge.API.Services
 {
     public class EnergyMixService(ICarbonIntensityClient carbonIntensityClient, TimeProvider timeProvider) : IEnergyMixService
     {
-        public async Task<List<DailySummaryResponse>> GetDailySummariesAsync(CancellationToken ct = default)
+        public async Task<List<DailySummaryResponse>> GetDailySummariesAsync(
+            CancellationToken ct = default)
         {
             var (from, to) = GetForecastWindow();
 
