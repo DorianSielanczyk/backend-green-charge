@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace GreenCharge.API.Controllers
 {
     [ApiController]
-    [Route("api/[controller]")]
+    [Route("api/energy-mix")]
     [EnableRateLimiting("default")]
     public class EnergyMixController(IEnergyMixService energyMixService) : ControllerBase
     {

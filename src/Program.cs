@@ -4,8 +4,15 @@ using GreenCharge.API.Services;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Options;
+using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Serilog
+builder.Host.UseSerilog((context, services, configuration) => configuration
+    .ReadFrom.Configuration(context.Configuration)
+    .ReadFrom.Services(services)
+    .Enrich.FromLogContext());
 
 // Add services to the container.
 
@@ -28,7 +35,7 @@ builder.Services
     .ValidateOnStart();
 
 // Http Client + Resilience
-builder.Services.AddHttpClient<ICarbonIntensityClient, CarbonIntensityClient>((sp, client) =>
+builder.Services.AddHttpClient<CarbonIntensityClient>((sp, client) =>
 {
     var options = sp.GetRequiredService<IOptions<CarbonIntensityOptions>>().Value;
     client.BaseAddress = new Uri(options.BaseUrl);
@@ -60,6 +67,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.UseSerilogRequestLogging();
 
 app.UseRateLimiter();
 

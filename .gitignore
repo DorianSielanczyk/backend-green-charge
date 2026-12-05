@@ -54,3 +54,7 @@ appsettings.*.local.json
 .DS_Store
 Thumbs.db
 *.tmp
+
+# Logi
+logs/
+*.log

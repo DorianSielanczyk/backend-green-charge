@@ -3,18 +3,28 @@ using System.Globalization;
 
 namespace GreenCharge.API.Clients
 {
-    public class CarbonIntensityClient(HttpClient httpClient) : ICarbonIntensityClient
+    public class CarbonIntensityClient(HttpClient httpClient, ILogger<CarbonIntensityClient> logger) : ICarbonIntensityClient
     {
         private const string DateFormat = "yyyy-MM-ddTHH:mmZ";
 
-        public async Task<CarbonIntensityGenerationResponse> GetGenerationAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken ct = default)
+        public async Task<CarbonIntensityGenerationResponse> GetGenerationAsync(
+            DateTimeOffset from, DateTimeOffset to, CancellationToken ct = default)
         {
             var url = $"generation/{Format(from)}/{Format(to)}";
 
-            var response = await httpClient
-                 .GetFromJsonAsync<CarbonIntensityGenerationResponse>(url, ct);
+            logger.LogInformation("Fetching generation mix from Carbon Intensity: {Url}", url);
 
-            return response ?? throw new HttpRequestException("Failed to get carbon intensity data.");
+            var response = await httpClient.GetFromJsonAsync<CarbonIntensityGenerationResponse>(url, ct);
+
+            if (response is null)
+            {
+                logger.LogWarning("Carbon Intensity returned an empty response for {Url}", url);
+                throw new HttpRequestException("Carbon Intensity API returned an empty response.");
+            }
+
+            logger.LogInformation("Received {Count} intervals", response.Data?.Count ?? 0);
+
+            return response;
         }
 
         private static string Format(DateTimeOffset value) =>

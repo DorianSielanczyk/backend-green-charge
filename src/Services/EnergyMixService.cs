@@ -1,7 +1,6 @@
 ﻿using GreenCharge.API.Clients;
 using GreenCharge.API.DTOs;
 using GreenCharge.API.Enums;
-using Microsoft.Extensions.Caching.Hybrid;
 
 namespace GreenCharge.API.Services
 {
