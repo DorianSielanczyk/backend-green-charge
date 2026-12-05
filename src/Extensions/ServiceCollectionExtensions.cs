@@ -1,8 +1,10 @@
-﻿using GreenCharge.API.Configuration;
+﻿using System.Threading.RateLimiting;
+using GreenCharge.API.Configuration;
 using GreenCharge.API.ErrorHandling;
 using GreenCharge.API.Services.BestChargingWindow;
+using GreenCharge.API.Services.Chargers;
 using GreenCharge.API.Services.EnergyMix;
-using Microsoft.AspNetCore.RateLimiting;
+using GreenCharge.API.Services.Reservations;
 using Microsoft.Extensions.Caching.Hybrid;
 
 namespace GreenCharge.API.Extensions;
@@ -15,19 +17,6 @@ public static class ServiceCollectionExtensions
 
         return services;
     }
-
-    public static IServiceCollection AddRateLimiting(this IServiceCollection services)
-    {
-        services.AddRateLimiter(options =>
-            options.AddFixedWindowLimiter("default", limiter =>
-            {
-                limiter.PermitLimit = 60;
-                limiter.Window = TimeSpan.FromMinutes(1);
-            }));
-
-        return services;
-    }
-
     public static IServiceCollection AddCaching(
         this IServiceCollection services, IConfiguration configuration)
     {
@@ -58,6 +47,8 @@ public static class ServiceCollectionExtensions
     {
         services.AddScoped<IEnergyMixService, EnergyMixService>();
         services.AddScoped<IBestChargingWindowService, BestChargingWindowService>();
+        services.AddScoped<IChargerService, ChargerService>();
+        services.AddScoped<IReservationService, ReservationService>();
         services.AddSingleton(TimeProvider.System);
         services.AddExceptionHandler<GlobalExceptionHandler>();
         services.AddProblemDetails();

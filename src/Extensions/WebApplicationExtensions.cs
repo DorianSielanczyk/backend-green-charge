@@ -6,6 +6,7 @@ public static class WebApplicationExtensions
 {
     public static WebApplication UseApiPipeline(this WebApplication app)
     {
+        app.UseSerilogRequestLogging();
         app.UseExceptionHandler();
 
         if (app.Environment.IsDevelopment())
@@ -14,8 +15,8 @@ public static class WebApplicationExtensions
             app.UseSwaggerUI();
         }
 
-        app.UseSerilogRequestLogging();
         app.UseHttpsRedirection();
+        app.UseCors(CorsServiceCollectionExtensions.PolicyName);
         app.UseRateLimiter();
         app.UseAuthorization();
         app.MapControllers();

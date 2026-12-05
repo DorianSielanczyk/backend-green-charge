@@ -26,3 +26,25 @@ public sealed class CarbonIntensityInvalidResponseException(Exception? innerExce
 {
     public override int StatusCode => StatusCodes.Status502BadGateway;
 }
+
+public sealed class InvalidReservationException(string message)
+    : AppException("INVALID_RESERVATION", message);
+
+public sealed class ChargerNotFoundException(long chargerId)
+    : AppException("CHARGER_NOT_FOUND", $"Charger {chargerId} does not exist.")
+{
+    public override int StatusCode => StatusCodes.Status404NotFound;
+}
+
+public sealed class ReservationNotFoundException(long reservationId)
+    : AppException("RESERVATION_NOT_FOUND", $"Reservation {reservationId} does not exist.")
+{
+    public override int StatusCode => StatusCodes.Status404NotFound;
+}
+
+public sealed class ReservationOverlapException()
+    : AppException("RESERVATION_OVERLAP",
+        "This charger is already reserved for part of the selected time range.")
+{
+    public override int StatusCode => StatusCodes.Status409Conflict;
+}
