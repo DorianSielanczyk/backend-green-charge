@@ -1,4 +1,5 @@
-﻿using GreenCharge.API.Services;
+﻿using GreenCharge.API.Middleware;
+using GreenCharge.API.Services;
 using Microsoft.AspNetCore.RateLimiting;
 
 namespace GreenCharge.API.Extensions;
@@ -29,6 +30,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IEnergyMixService, EnergyMixService>();
         services.AddSingleton(TimeProvider.System);
         services.AddHybridCache();
+        services.AddExceptionHandler<GlobalExceptionHandler>();
+        services.AddProblemDetails();
 
         return services;
     }
