@@ -10,7 +10,6 @@ namespace GreenCharge.API.Controllers
     [EnableRateLimiting("default")]
     public class EnergyMixController(IEnergyMixService energyMixService) : ControllerBase
     {
-
         [HttpGet("daily-summaries")]
         public async Task<ActionResult<IEnumerable<DailySummaryResponse>>> GetDailySummariesAsync(CancellationToken ct)
         {

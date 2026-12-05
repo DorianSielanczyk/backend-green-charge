@@ -1,3 +1,3 @@
-﻿namespace GreenCharge.API.Middleware;
+﻿namespace GreenCharge.API.ErrorHandling;
 
 // Specific Exceptions

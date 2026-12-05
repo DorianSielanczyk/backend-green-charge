@@ -1,4 +1,4 @@
-﻿using GreenCharge.API.Middleware;
+﻿using GreenCharge.API.ErrorHandling;
 using GreenCharge.API.Services;
 using Microsoft.AspNetCore.RateLimiting;
 

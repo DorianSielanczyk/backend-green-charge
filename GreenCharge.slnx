@@ -1,3 +1,4 @@
 <Solution>
+  <Project Path="tests/GreenCharge.API.Tests/GreenCharge.API.Tests.csproj" Id="924c34d4-aa97-437f-a088-4ea0ebdcb4c1" />
   <Project Path="src/GreenCharge.API.csproj" />
 </Solution>

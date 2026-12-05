@@ -1,4 +1,4 @@
-﻿namespace GreenCharge.API.Middleware;
+﻿namespace GreenCharge.API.ErrorHandling;
 
 public abstract class AppException(string code, string message) : Exception(message)
 {
