@@ -1,6 +1,6 @@
 ﻿using GreenCharge.API.Clients;
 using GreenCharge.API.DTOs;
-using GreenCharge.API.Services;
+using GreenCharge.API.Services.EnergyMix;
 using GreenCharge.API.Tests.Fakes;
 using Microsoft.Extensions.Time.Testing;
 
@@ -111,5 +111,28 @@ public class EnergyMixServiceTests
 
         // Act + Assert 
         await Assert.ThrowsAsync<HttpRequestException>(() => sut.GetDailySummariesAsync());
+    }
+
+    [Fact]
+    public async Task TreatsFuelMissingFromIntervalAsZero()
+    {
+        // Arrange 
+        var client = new FakeCarbonIntensityClient(new CarbonIntensityGenerationResponse(
+        [
+            Slot(Midnight,                ("solar", 40m), ("gas", 60m)),
+            Slot(Midnight.AddMinutes(30), ("gas", 100m)),
+        ]));
+
+        var sut = CreateSut(client);
+
+        // Act
+        var result = await sut.GetDailySummariesAsync();
+
+        // Assert
+        var summary = Assert.Single(result);
+
+        Assert.Equal(20m, summary.AverageGenerationByFuel["solar"]);
+        Assert.Equal(20m, summary.CleanEnergyPercentage);
+        Assert.Equal(2, summary.IntervalCount);
     }
 }

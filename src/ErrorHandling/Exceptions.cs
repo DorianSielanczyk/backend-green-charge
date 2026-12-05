@@ -1,3 +1,28 @@
 ﻿namespace GreenCharge.API.ErrorHandling;
 
-// Specific Exceptions
+public sealed class InvalidChargingWindowRequestException(string message)
+    : AppException("INVALID_CHARGING_WINDOW_REQUEST", message);
+
+public sealed class NoChargingWindowException(string message)
+    : AppException("NO_CHARGING_WINDOW", message)
+{
+    public override int StatusCode => StatusCodes.Status404NotFound;
+}
+
+public sealed class CarbonIntensityUnavailableException(Exception innerException)
+    : AppException(
+        "UPSTREAM_UNAVAILABLE",
+        "Could not reach the Carbon Intensity service. Please try again later.",
+        innerException)
+{
+    public override int StatusCode => StatusCodes.Status502BadGateway;
+}
+
+public sealed class CarbonIntensityInvalidResponseException(Exception? innerException = null)
+    : AppException(
+        "UPSTREAM_INVALID_RESPONSE",
+        "The Carbon Intensity service returned data in an unexpected format.",
+        innerException)
+{
+    public override int StatusCode => StatusCodes.Status502BadGateway;
+}

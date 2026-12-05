@@ -1,6 +1,7 @@
-﻿using Microsoft.AspNetCore.Diagnostics;
+﻿using System.Text.Json;
+using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
-using System.Text.Json;
+using Microsoft.AspNetCore.WebUtilities;
 
 namespace GreenCharge.API.ErrorHandling;
 
@@ -11,45 +12,44 @@ public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) : IE
         Exception exception,
         CancellationToken cancellationToken)
     {
-
         if (httpContext.RequestAborted.IsCancellationRequested)
         {
             logger.LogDebug("Request was cancelled by the client.");
             return true;
         }
 
-        var (statusCode, code, title, detail) = exception switch
+        var (statusCode, code, detail) = exception switch
         {
             AppException app =>
-                (app.StatusCode, app.Code, "Request failed", app.Message),
+                (app.StatusCode, app.Code, app.Message),
 
-            HttpRequestException or TimeoutException =>
-                (StatusCodes.Status502BadGateway, "UPSTREAM_UNAVAILABLE", "Upstream service unavailable",
+            HttpRequestException =>
+                (StatusCodes.Status502BadGateway, "UPSTREAM_UNAVAILABLE",
                  "Could not reach the Carbon Intensity service. Please try again later."),
 
             JsonException =>
-                (StatusCodes.Status502BadGateway, "UPSTREAM_INVALID_RESPONSE", "Invalid upstream response",
+                (StatusCodes.Status502BadGateway, "UPSTREAM_INVALID_RESPONSE",
                  "The Carbon Intensity service returned data in an unexpected format."),
 
             _ =>
-                (StatusCodes.Status500InternalServerError, "INTERNAL_ERROR", "Unexpected error",
+                (StatusCodes.Status500InternalServerError, "INTERNAL_ERROR",
                  "Something went wrong. Please try again later.")
         };
 
-        if (statusCode >= 500 && exception is not HttpRequestException and not JsonException)
+        if (statusCode == StatusCodes.Status500InternalServerError)
         {
             logger.LogError(exception, "Unhandled exception: {Message}", exception.Message);
         }
         else
         {
-            logger.LogWarning(exception, "Request failed with {StatusCode}: {Message}",
-                statusCode, exception.Message);
+            logger.LogWarning(exception, "Request failed with {StatusCode} {Code}: {Message}",
+                statusCode, code, exception.Message);
         }
 
         var problemDetails = new ProblemDetails
         {
             Status = statusCode,
-            Title = title,
+            Title = ReasonPhrases.GetReasonPhrase(statusCode),
             Detail = detail,
             Instance = httpContext.Request.Path,
             Extensions = { ["code"] = code }

@@ -1,6 +1,6 @@
 ﻿using GreenCharge.API.DTOs;
 
-namespace GreenCharge.API.Services
+namespace GreenCharge.API.Services.EnergyMix
 {
     public interface IEnergyMixService
     {

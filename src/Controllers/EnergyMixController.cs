@@ -1,5 +1,5 @@
 ﻿using GreenCharge.API.DTOs;
-using GreenCharge.API.Services;
+using GreenCharge.API.Services.EnergyMix;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 

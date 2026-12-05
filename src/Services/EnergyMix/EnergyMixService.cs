@@ -2,7 +2,7 @@
 using GreenCharge.API.DTOs;
 using GreenCharge.API.Enums;
 
-namespace GreenCharge.API.Services
+namespace GreenCharge.API.Services.EnergyMix
 {
     public class EnergyMixService(ICarbonIntensityClient carbonIntensityClient, TimeProvider timeProvider) : IEnergyMixService
     {
@@ -13,6 +13,8 @@ namespace GreenCharge.API.Services
 
             var response = await carbonIntensityClient.GetGenerationAsync(from, to, ct);
 
+            // An empty list is a valid answer for a collection endpoint (200 []),
+            // so missing data is not treated as an error here, unlike in BestChargingWindowService.
             if (response.Data is null or []) return [];
 
             return response.Data
@@ -24,16 +26,18 @@ namespace GreenCharge.API.Services
 
         private static DailySummaryResponse CalculateDailySummary(IGrouping<DateOnly, CarbonIntensityData> dayGroup)
         {
+            var intervalCount = dayGroup.Count();
+
             var fuelAverages = dayGroup
-                .SelectMany(interval => interval.GenerationMix)
+                .SelectMany(interval => interval.GenerationMix ?? [])
                 .GroupBy(mix => mix.Fuel)
                 .ToDictionary(
                     group => group.Key,
-                    group => group.Average(mix => mix.Percentage));
+                    group => group.Sum(mix => mix.Percentage) / intervalCount);
 
             var cleanEnergyPercentage = Math.Round(
                 fuelAverages
-                    .Where(fuel => IsCleanEnergy(fuel.Key))
+                    .Where(fuel => CleanEnergy.IsClean(fuel.Key))
                     .Sum(fuel => fuel.Value),
                 2);
 
@@ -41,12 +45,7 @@ namespace GreenCharge.API.Services
                 fuel => fuel.Key,
                 fuel => Math.Round(fuel.Value, 2));
 
-            return new DailySummaryResponse(dayGroup.Key, cleanEnergyPercentage, dailyMix);
-        }
-
-        private static bool IsCleanEnergy(string fuel)
-        {
-            return Enum.TryParse<CleanEnergySource>(fuel, ignoreCase: true, out _);
+            return new DailySummaryResponse(dayGroup.Key, cleanEnergyPercentage, dailyMix, intervalCount);
         }
 
         private (DateTimeOffset From, DateTimeOffset To) GetForecastWindow()
