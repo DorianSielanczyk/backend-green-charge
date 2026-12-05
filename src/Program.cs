@@ -20,6 +20,7 @@ builder.Services.AddRateLimiting(builder.Configuration);
 builder.Services.AddCaching(builder.Configuration);
 builder.Services.AddCarbonIntensity(builder.Configuration);
 builder.Services.AddStrictCors(builder.Configuration);
+builder.Services.AddApiProblemDetails();
 builder.Services.AddApplicationServices();
 
 builder.Services.AddDbContext<AppDbContext>(options =>

@@ -11,11 +11,24 @@ namespace GreenCharge.API.Controllers;
 public class ReservationsController(IReservationService reservations) : ControllerBase
 {
     private const string UserIdHeader = "X-User-Id";
+    private const int UserIdMaxLength = 64;
 
-    private string UserId =>
-        Request.Headers.TryGetValue(UserIdHeader, out var value) && !string.IsNullOrWhiteSpace(value)
-            ? value.ToString()
-            : throw new InvalidReservationException($"The {UserIdHeader} header is required.");
+    private string UserId
+    {
+        get
+        {
+            var userId = Request.Headers[UserIdHeader].ToString().Trim();
+
+            if (userId.Length == 0)
+                throw new InvalidUserIdException($"The {UserIdHeader} header is required.");
+
+            if (userId.Length > UserIdMaxLength)
+                throw new InvalidUserIdException(
+                    $"The {UserIdHeader} header must be at most {UserIdMaxLength} characters long.");
+
+            return userId;
+        }
+    }
 
     [HttpGet]
     [EnableRateLimiting("default")]
@@ -30,7 +43,7 @@ public class ReservationsController(IReservationService reservations) : Controll
     {
         var created = await reservations.CreateAsync(UserId, request, ct);
 
-        return CreatedAtAction(nameof(GetMine), new { id = created.Id }, created);
+        return Created($"/api/reservations/{created.Id}", created);
     }
 
     [HttpDelete("{id:long}")]

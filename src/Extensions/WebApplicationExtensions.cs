@@ -15,11 +15,13 @@ public static class WebApplicationExtensions
             app.UseSwaggerUI();
         }
 
+        app.UseStatusCodePages();
         app.UseHttpsRedirection();
         app.UseCors(CorsServiceCollectionExtensions.PolicyName);
         app.UseRateLimiter();
         app.UseAuthorization();
         app.MapControllers();
+        app.MapHealthChecks("/health");
 
         return app;
     }

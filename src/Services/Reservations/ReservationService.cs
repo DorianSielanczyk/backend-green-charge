@@ -22,9 +22,6 @@ public class ReservationService(
         if (startsAt < timeProvider.GetUtcNow())
             throw new InvalidReservationException("A reservation cannot start in the past.");
 
-        if (startsAt.Minute != 0 || startsAt.Second != 0)
-            throw new InvalidReservationException("A reservation must start on a full hour.");
-
         if (startsAt.Ticks % TimeSpan.TicksPerHour != 0)
             throw new InvalidReservationException("A reservation must start on a full hour.");
 

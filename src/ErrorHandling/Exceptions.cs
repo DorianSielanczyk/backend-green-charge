@@ -48,3 +48,6 @@ public sealed class ReservationOverlapException()
 {
     public override int StatusCode => StatusCodes.Status409Conflict;
 }
+
+public sealed class InvalidUserIdException(string message)
+    : AppException("INVALID_USER_ID", message);
