@@ -1,0 +1,59 @@
+﻿using GreenCharge.API.Enums;
+using GreenCharge.API.Clients;
+using GreenCharge.API.DTOs;
+
+namespace GreenCharge.API.Services
+{
+    public class EnergyMixService(ICarbonIntensityClient carbonIntensityClient, TimeProvider timeProvider) : IEnergyMixService
+    {
+        public async Task<List<DailySummaryResponse>> GetDailySummariesAsync(CancellationToken ct = default)
+        {
+            var (from, to) = GetForecastWindow();
+
+            var response = await carbonIntensityClient.GetGenerationAsync(from, to, ct);
+
+            if (response.Data is null or []) return [];
+
+            return response.Data
+                .Where(interval => interval.From >= from && interval.From < to)
+                .GroupBy(interval => DateOnly.FromDateTime(interval.From.UtcDateTime))
+                .Select(CalculateDailySummary)
+                .ToList();
+        }
+
+        private static DailySummaryResponse CalculateDailySummary(IGrouping<DateOnly, CarbonIntensityData> dayGroup)
+        {
+            var fuelAverages = dayGroup
+                .SelectMany(interval => interval.GenerationMix)
+                .GroupBy(mix => mix.Fuel)
+                .ToDictionary(
+                    group => group.Key,
+                    group => group.Average(mix => mix.Percentage));
+
+            var cleanEnergyPercentage = Math.Round(
+                fuelAverages
+                    .Where(fuel => IsCleanEnergy(fuel.Key))
+                    .Sum(fuel => fuel.Value),
+                2);
+
+            var dailyMix = fuelAverages.ToDictionary(
+                fuel => fuel.Key,
+                fuel => Math.Round(fuel.Value, 2));
+
+            return new DailySummaryResponse(dayGroup.Key, cleanEnergyPercentage, dailyMix);
+        }
+
+        private static bool IsCleanEnergy(string fuel)
+        {
+            return Enum.TryParse<CleanEnergySource>(fuel, ignoreCase: true, out _);
+        }
+
+        private (DateTimeOffset From, DateTimeOffset To) GetForecastWindow()
+        {
+            var now = timeProvider.GetUtcNow();
+            var from = new DateTimeOffset(now.Year, now.Month, now.Day, 0, 0, 0, TimeSpan.Zero);
+
+            return (from, from.AddDays(3));
+        }
+    }
+}
