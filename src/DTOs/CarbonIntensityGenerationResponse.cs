@@ -2,7 +2,7 @@
 
 namespace GreenCharge.API.DTOs
 {
-    public record CarbonIntensityResponse(
+    public record CarbonIntensityGenerationResponse(
        [property: JsonPropertyName("data")] List<CarbonIntensityData> Data
    );
 
