@@ -109,4 +109,23 @@ public class BestChargingWindowEndpointTests(WebApplicationFactory<Program> fact
 
         Assert.Equal("UPSTREAM_UNAVAILABLE", problem?.Extensions["code"]?.ToString());
     }
+
+    [Fact]
+    public async Task ValidationErrorCarriesCodeExtension()
+    {
+        // Arrange
+        var client = CreateClient(
+            new FakeCarbonIntensityClient(new CarbonIntensityGenerationResponse([])));
+
+        // Act
+        var response = await client.GetAsync("/api/best-charging-window?hours=9");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+
+        var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
+
+        Assert.Equal("VALIDATION_ERROR", problem?.Extensions["code"]?.ToString());
+        Assert.True(problem?.Errors.ContainsKey("Hours"));
+    }
 }

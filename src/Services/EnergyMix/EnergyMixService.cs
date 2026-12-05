@@ -17,7 +17,7 @@ namespace GreenCharge.API.Services.EnergyMix
 
             return response.Data
                 .Where(interval => interval.From >= from && interval.From < to)
-                .GroupBy(interval => DateOnly.FromDateTime(interval.From.UtcDateTime))
+                .GroupBy(interval => UkDate(interval.From))
                 .Select(CalculateDailySummary)
                 .ToList();
         }
@@ -53,5 +53,11 @@ namespace GreenCharge.API.Services.EnergyMix
 
             return (from, from.AddDays(3));
         }
+
+        private static readonly TimeZoneInfo UkTimeZone =
+             TimeZoneInfo.FindSystemTimeZoneById("Europe/London");
+
+        private static DateOnly UkDate(DateTimeOffset instant) =>
+            DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(instant, UkTimeZone).DateTime);
     }
 }

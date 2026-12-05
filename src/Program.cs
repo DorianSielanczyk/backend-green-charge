@@ -1,4 +1,5 @@
-﻿using GreenCharge.API.Extensions;
+﻿using GreenCharge.API.ErrorHandling;
+using GreenCharge.API.Extensions;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -8,10 +9,12 @@ builder.Host.UseSerilog((context, services, configuration) => configuration
     .ReadFrom.Services(services)
     .Enrich.FromLogContext());
 
-builder.Services.AddControllers();
-builder.Services.AddProblemDetails();
+builder.Services.AddControllers()
+     .ConfigureApiBehaviorOptions(options =>
+        options.InvalidModelStateResponseFactory = ValidationProblemDetailsFactory.Create);
 builder.Services.AddApiDocumentation();
 builder.Services.AddRateLimiting();
+builder.Services.AddCaching(builder.Configuration);
 builder.Services.AddCarbonIntensity(builder.Configuration);
 builder.Services.AddApplicationServices();
 
