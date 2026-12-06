@@ -1,7 +1,7 @@
 ﻿using GreenCharge.API.Configuration;
 using Microsoft.Extensions.Caching.Hybrid;
 
-namespace GreenCharge.API.Extensions;
+namespace GreenCharge.API.Extensions.Registration;
 
 public static class CachingServiceCollectionExtensions
 {

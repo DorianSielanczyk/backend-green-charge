@@ -1,4 +1,4 @@
-﻿namespace GreenCharge.API.Extensions;
+﻿namespace GreenCharge.API.Extensions.Registration;
 
 public static class SwaggerServiceCollectionExtensions
 {

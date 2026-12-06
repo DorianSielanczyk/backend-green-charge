@@ -1,4 +1,5 @@
-﻿using Serilog;
+﻿using GreenCharge.API.Extensions.Registration;
+using Serilog;
 
 namespace GreenCharge.API.Extensions;
 
@@ -6,6 +7,7 @@ public static class WebApplicationExtensions
 {
     public static WebApplication UseApiPipeline(this WebApplication app)
     {
+        app.UseForwardedHeaders();
         app.UseSerilogRequestLogging();
         app.UseExceptionHandler();
 
@@ -17,7 +19,7 @@ public static class WebApplicationExtensions
 
         app.UseStatusCodePages();
         app.UseHttpsRedirection();
-        app.UseCors(CorsServiceCollectionExtensions.PolicyName);
+        app.UseCors(StrictCorsExtensions.PolicyName);
         app.UseRateLimiter();
         app.UseAuthorization();
         app.MapControllers();

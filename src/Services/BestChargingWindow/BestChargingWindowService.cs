@@ -85,9 +85,9 @@ public class BestChargingWindowService(
     }
 
     private static decimal CleanPercentage(CarbonIntensityData slot) =>
-        slot.GenerationMix
-            .Where(m => Enum.TryParse<CleanEnergySource>(m.Fuel, ignoreCase: true, out _))
-            .Sum(m => m.Percentage);
+      (slot.GenerationMix ?? [])
+          .Where(mix => CleanEnergy.IsClean(mix.Fuel))
+          .Sum(mix => mix.Percentage);
 
     private static DateTimeOffset RoundUpToSlot(DateTimeOffset value)
     {

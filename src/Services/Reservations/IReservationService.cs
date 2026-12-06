@@ -10,5 +10,8 @@ public interface IReservationService
     Task<IReadOnlyList<ReservationResponse>> GetForUserAsync(
         string userId, CancellationToken ct = default);
 
+    Task<ReservationResponse> GetByIdAsync(
+        string userId, long reservationId, CancellationToken ct = default);
+
     Task CancelAsync(string userId, long reservationId, CancellationToken ct = default);
 }

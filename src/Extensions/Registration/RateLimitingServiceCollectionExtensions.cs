@@ -1,7 +1,7 @@
 ﻿using System.Threading.RateLimiting;
 using GreenCharge.API.Configuration;
 
-namespace GreenCharge.API.Extensions;
+namespace GreenCharge.API.Extensions.Registration;
 
 public static class RateLimitingServiceCollectionExtensions
 {
@@ -30,11 +30,23 @@ public static class RateLimitingServiceCollectionExtensions
 
         static Func<HttpContext, RateLimitPartition<string>> PerClient(RateLimitPolicyOptions policy) =>
             httpContext => RateLimitPartition.GetFixedWindowLimiter(
-                httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                ClientKey(httpContext),
                 _ => new FixedWindowRateLimiterOptions
                 {
                     PermitLimit = policy.PermitLimit,
                     Window = policy.Window
                 });
+
+        static string ClientKey(HttpContext httpContext)
+        {
+            var ip = httpContext.Connection.RemoteIpAddress;
+
+            if (ip is null)
+            {
+                return "unknown";
+            }
+
+            return (ip.IsIPv4MappedToIPv6 ? ip.MapToIPv4() : ip).ToString();
+        }
     }
 }

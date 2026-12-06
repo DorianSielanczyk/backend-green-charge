@@ -12,6 +12,8 @@ public class ReservationService(
     TimeProvider timeProvider,
     ILogger<ReservationService> logger) : IReservationService
 {
+    private static readonly TimeSpan StartTimeGranularity = TimeSpan.FromMinutes(30);
+
     public async Task<ReservationResponse> CreateAsync(
         string userId, CreateReservationRequest request, CancellationToken ct = default)
     {
@@ -22,17 +24,18 @@ public class ReservationService(
         if (startsAt < timeProvider.GetUtcNow())
             throw new InvalidReservationException("A reservation cannot start in the past.");
 
-        if (startsAt.Ticks % TimeSpan.TicksPerHour != 0)
-            throw new InvalidReservationException("A reservation must start on a full hour.");
+        if (startsAt.UtcTicks % StartTimeGranularity.Ticks != 0)
+            throw new InvalidReservationException(
+                "A reservation must start on a full hour or half hour, for example 14:00 or 14:30.");
 
         var chargerExists = await db.Chargers
-            .AnyAsync(charger => charger.Id == request.ChargerId, ct);
+            .AnyAsync(charger => charger.Id == chargerId, ct);
 
         if (!chargerExists)
             throw new ChargerNotFoundException(chargerId);
 
         var overlaps = await db.Reservations.AnyAsync(
-            existing => existing.ChargerId == request.ChargerId
+            existing => existing.ChargerId == chargerId
                         && existing.StartsAt < endsAt
                         && startsAt < existing.EndsAt,
             ct);
@@ -61,13 +64,11 @@ public class ReservationService(
             throw new ReservationOverlapException();
         }
 
-        await db.SaveChangesAsync(ct);
-
         logger.LogInformation(
             "Reservation {ReservationId} created for charger {ChargerId} from {StartsAt} to {EndsAt}.",
             reservation.Id, reservation.ChargerId, startsAt, endsAt);
 
-        return await GetByIdAsync(reservation.Id, ct);
+        return await GetByIdAsync(userId, reservation.Id, ct);
     }
 
     public async Task<IReadOnlyList<ReservationResponse>> GetForUserAsync(
@@ -85,6 +86,21 @@ public class ReservationService(
                 reservation.EndsAt))
             .ToListAsync(ct);
 
+    public async Task<ReservationResponse> GetByIdAsync(
+        string userId, long reservationId, CancellationToken ct = default) =>
+        await db.Reservations
+            .AsNoTracking()
+            .Where(reservation => reservation.Id == reservationId && reservation.UserId == userId)
+            .Select(reservation => new ReservationResponse(
+                reservation.Id,
+                reservation.ChargerId,
+                reservation.Charger.Name,
+                reservation.Charger.Location,
+                reservation.StartsAt,
+                reservation.EndsAt))
+            .FirstOrDefaultAsync(ct)
+        ?? throw new ReservationNotFoundException(reservationId);
+
     public async Task CancelAsync(string userId, long reservationId, CancellationToken ct = default)
     {
         var reservation = await db.Reservations
@@ -97,17 +113,4 @@ public class ReservationService(
 
         logger.LogInformation("Reservation {ReservationId} cancelled.", reservationId);
     }
-
-    private async Task<ReservationResponse> GetByIdAsync(long id, CancellationToken ct) =>
-        await db.Reservations
-            .AsNoTracking()
-            .Where(reservation => reservation.Id == id)
-            .Select(reservation => new ReservationResponse(
-                reservation.Id,
-                reservation.ChargerId,
-                reservation.Charger.Name,
-                reservation.Charger.Location,
-                reservation.StartsAt,
-                reservation.EndsAt))
-            .FirstAsync(ct);
 }

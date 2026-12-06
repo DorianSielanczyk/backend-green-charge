@@ -1,6 +1,6 @@
-﻿namespace GreenCharge.API.Extensions;
+﻿namespace GreenCharge.API.Extensions.Registration;
 
-public static class CorsServiceCollectionExtensions
+public static class StrictCorsExtensions
 {
     public const string PolicyName = "StrictCorsPolicy";
 

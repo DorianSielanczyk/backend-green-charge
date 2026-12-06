@@ -43,7 +43,7 @@ public class ReservationsController(IReservationService reservations) : Controll
     {
         var created = await reservations.CreateAsync(UserId, request, ct);
 
-        return Created($"/api/reservations/{created.Id}", created);
+        return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
     }
 
     [HttpDelete("{id:long}")]
@@ -54,4 +54,9 @@ public class ReservationsController(IReservationService reservations) : Controll
 
         return NoContent();
     }
+
+    [HttpGet("{id:long}")]
+    [EnableRateLimiting("default")]
+    public async Task<ActionResult<ReservationResponse>> GetById(long id, CancellationToken ct) =>
+         Ok(await reservations.GetByIdAsync(UserId, id, ct));
 }

@@ -3,7 +3,7 @@ using GreenCharge.API.Configuration;
 using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Options;
 
-namespace GreenCharge.API.Extensions;
+namespace GreenCharge.API.Extensions.Registration;
 
 public static class CarbonIntensityServiceCollectionExtensions
 {
