@@ -5,6 +5,7 @@ using GreenCharge.API.Services.Reservations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
+using GreenCharge.API.Data.Entities;
 
 namespace GreenCharge.API.Tests.Unit.Services;
 
@@ -198,5 +199,77 @@ public class ReservationServiceTests
         await Assert.ThrowsAsync<ReservationNotFoundException>(() => sut.CancelAsync("bob", created.Id));
 
         Assert.Single(db.Reservations);
+    }
+
+    private static Reservation NewReservation(
+       long chargerId, string userId, DateTimeOffset startsAt, DateTimeOffset endsAt) =>
+       new() { ChargerId = chargerId, UserId = userId, StartsAt = startsAt, EndsAt = endsAt, CreatedAt = Now };
+
+    [Fact]
+    public async Task ReturnsReservedSlotsOfChargerWithinBookingWindow()
+    {
+        // Arrange
+        using var db = CreateDb();
+        var sut = CreateSut(db);
+        db.Reservations.AddRange(
+            NewReservation(1, "alice", Now.AddHours(-3), Now.AddHours(-1)),
+            NewReservation(1, "bob", Tomorrow10, Tomorrow10.AddHours(2)),
+            NewReservation(2, "bob", Tomorrow10, Tomorrow10.AddHours(2)),
+            NewReservation(1, "bob", Now.AddDays(5), Now.AddDays(5).AddHours(1)));
+        await db.SaveChangesAsync();
+
+        // Act
+        var result = await sut.GetReservedSlotsAsync(1, userId: null);
+
+        // Assert
+        var slot = Assert.Single(result);
+        Assert.Equal(Tomorrow10, slot.StartsAt);
+        Assert.False(slot.IsMine);
+    }
+
+    [Fact]
+    public async Task IncludesReservedSlotThatIsInProgress()
+    {
+        // Arrange
+        using var db = CreateDb();
+        var sut = CreateSut(db);
+        db.Reservations.Add(NewReservation(1, "bob", Now.AddHours(-1), Now.AddHours(1)));
+        await db.SaveChangesAsync();
+
+        // Act
+        var result = await sut.GetReservedSlotsAsync(1, userId: null);
+
+        // Assert
+        Assert.Single(result);
+    }
+
+    [Fact]
+    public async Task MarksOwnReservedSlotsAsMine()
+    {
+        // Arrange
+        using var db = CreateDb();
+        var sut = CreateSut(db);
+        db.Reservations.AddRange(
+            NewReservation(1, "alice", Tomorrow10, Tomorrow10.AddHours(1)),
+            NewReservation(1, "bob", Tomorrow10.AddHours(2), Tomorrow10.AddHours(3)));
+        await db.SaveChangesAsync();
+
+        // Act
+        var result = await sut.GetReservedSlotsAsync(1, "alice");
+
+        // Assert
+        Assert.Equal(new[] { true, false }, result.Select(slot => slot.IsMine));
+    }
+
+    [Fact]
+    public async Task ThrowsWhenChargerDoesNotExistForReservedSlots()
+    {
+        // Arrange
+        using var db = CreateDb();
+        var sut = CreateSut(db);
+
+        // Act + Assert
+        await Assert.ThrowsAsync<ChargerNotFoundException>(
+            () => sut.GetReservedSlotsAsync(999, userId: null));
     }
 }
