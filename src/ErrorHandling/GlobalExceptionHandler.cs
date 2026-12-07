@@ -62,14 +62,6 @@ public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) : IE
             (StatusCodes.Status503ServiceUnavailable, "DATABASE_UNAVAILABLE",
              "The service is temporarily unavailable. Please try again later."),
 
-        HttpRequestException =>
-            (StatusCodes.Status502BadGateway, "UPSTREAM_UNAVAILABLE",
-             "Could not reach the Carbon Intensity service. Please try again later."),
-
-        JsonException =>
-            (StatusCodes.Status502BadGateway, "UPSTREAM_INVALID_RESPONSE",
-             "The Carbon Intensity service returned data in an unexpected format."),
-
         _ =>
             (StatusCodes.Status500InternalServerError, "INTERNAL_ERROR",
              "Something went wrong. Please try again later.")

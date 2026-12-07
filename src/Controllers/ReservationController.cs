@@ -47,7 +47,7 @@ public class ReservationsController(IReservationService reservations) : Controll
     }
 
     [HttpDelete("{id:long}")]
-    [EnableRateLimiting("default")]
+    [EnableRateLimiting("write")]
     public async Task<IActionResult> Cancel(long id, CancellationToken ct)
     {
         await reservations.CancelAsync(UserId, id, ct);

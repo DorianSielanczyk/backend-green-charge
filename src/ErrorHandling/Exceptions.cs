@@ -1,4 +1,6 @@
-﻿namespace GreenCharge.API.ErrorHandling;
+﻿using System.Net;
+
+namespace GreenCharge.API.ErrorHandling;
 
 public sealed class InvalidChargingWindowRequestException(string message)
     : AppException("INVALID_CHARGING_WINDOW_REQUEST", message);
@@ -27,6 +29,18 @@ public sealed class CarbonIntensityInvalidResponseException(Exception? innerExce
     public override int StatusCode => StatusCodes.Status502BadGateway;
 }
 
+public sealed class CarbonIntensityRequestRejectedException(HttpStatusCode upstreamStatusCode)
+    : AppException(
+        "UPSTREAM_REQUEST_REJECTED",
+        "The Carbon Intensity service rejected the request.",
+        new HttpRequestException(
+            $"Carbon Intensity responded {(int)upstreamStatusCode} ({upstreamStatusCode}).", null, upstreamStatusCode))
+{
+    public HttpStatusCode UpstreamStatusCode { get; } = upstreamStatusCode;
+
+    public override int StatusCode => StatusCodes.Status502BadGateway;
+}
+
 public sealed class InvalidReservationException(string message)
     : AppException("INVALID_RESERVATION", message);
 
@@ -51,3 +65,5 @@ public sealed class ReservationOverlapException()
 
 public sealed class InvalidUserIdException(string message)
     : AppException("INVALID_USER_ID", message);
+
+

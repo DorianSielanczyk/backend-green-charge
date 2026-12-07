@@ -22,6 +22,7 @@ public static class RateLimitingServiceCollectionExtensions
         {
             limiter.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
 
+            limiter.GlobalLimiter = PartitionedRateLimiter.Create(PerClient(options.Global));
             limiter.AddPolicy("default", PerClient(options.Read));
             limiter.AddPolicy("write", PerClient(options.Write));
         });

@@ -66,7 +66,7 @@ public class ReservationServiceTests
 
     [Theory]
     [InlineData(-60)]
-    [InlineData(30)]
+    [InlineData(15)]
     [InlineData(0.5)]
     public async Task RejectsInvalidStart(double minutesOffset)
     {

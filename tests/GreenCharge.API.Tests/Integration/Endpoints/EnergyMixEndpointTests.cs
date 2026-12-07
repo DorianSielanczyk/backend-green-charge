@@ -2,6 +2,7 @@
 using System.Net.Http.Json;
 using GreenCharge.API.Clients;
 using GreenCharge.API.DTOs;
+using GreenCharge.API.ErrorHandling;
 using GreenCharge.API.Tests.Fakes;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -54,7 +55,7 @@ public class EnergyMixEndpointTests
     {
         // Arrange 
         var client = CreateClient(new ThrowingCarbonIntensityClient(
-            new HttpRequestException("upstream down")));
+           new CarbonIntensityUnavailableException(new HttpRequestException("upstream down"))));
 
         // Act
         var response = await client.GetAsync("/api/energy-mix/daily-summaries");

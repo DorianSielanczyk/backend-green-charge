@@ -76,15 +76,37 @@ public class CarbonIntensityClientTests
     [Theory]
     [InlineData(HttpStatusCode.InternalServerError)]
     [InlineData(HttpStatusCode.ServiceUnavailable)]
-    [InlineData(HttpStatusCode.NotFound)]
-    public async Task ThrowsUnavailableOnErrorStatus(HttpStatusCode status)
+    [InlineData(HttpStatusCode.RequestTimeout)]
+    [InlineData(HttpStatusCode.TooManyRequests)]
+    public async Task ThrowsUnavailableOnTransientStatus(HttpStatusCode status)
     {
         // Arrange
         var (sut, _) = CreateSut(new StubHttpMessageHandler(status, "{}"));
 
-        // Act + Assert
-        await Assert.ThrowsAsync<CarbonIntensityUnavailableException>(
+        // Act
+        var ex = await Assert.ThrowsAsync<CarbonIntensityUnavailableException>(
             () => sut.GetGenerationAsync(From, To));
+
+        // Assert - upstream status is kept
+        var inner = Assert.IsType<HttpRequestException>(ex.InnerException);
+        Assert.Equal(status, inner.StatusCode);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.BadRequest)]
+    [InlineData(HttpStatusCode.NotFound)]
+    public async Task ThrowsRequestRejectedOnClientErrorStatus(HttpStatusCode status)
+    {
+        // Arrange
+        var (sut, _) = CreateSut(new StubHttpMessageHandler(status, "{}"));
+
+        // Act
+        var ex = await Assert.ThrowsAsync<CarbonIntensityRequestRejectedException>(
+            () => sut.GetGenerationAsync(From, To));
+
+        // Assert
+        Assert.Equal(status, ex.UpstreamStatusCode);
+        Assert.Equal("UPSTREAM_REQUEST_REJECTED", ex.Code);
     }
 
     [Fact]
