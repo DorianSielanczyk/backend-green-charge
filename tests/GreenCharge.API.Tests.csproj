@@ -18,7 +18,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\GreenCharge.API.csproj" />
+    <ProjectReference Include="..\src\GreenCharge.API.csproj" />
   </ItemGroup>
 
   <ItemGroup>
