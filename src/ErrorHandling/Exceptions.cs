@@ -66,4 +66,13 @@ public sealed class ReservationOverlapException()
 public sealed class InvalidUserIdException(string message)
     : AppException("INVALID_USER_ID", message);
 
+public sealed class ReservationTooFarAheadException(int days)
+    : AppException("RESERVATION_TOO_FAR_AHEAD",
+        $"A reservation can start at most {days} days ahead, counting today.");
 
+public sealed class ReservationLimitReachedException(int limit)
+    : AppException("RESERVATION_LIMIT_REACHED",
+        $"You can have at most {limit} active reservations.")
+{
+    public override int StatusCode => StatusCodes.Status409Conflict;
+}

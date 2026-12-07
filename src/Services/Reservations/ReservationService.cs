@@ -13,6 +13,8 @@ public class ReservationService(
     ILogger<ReservationService> logger) : IReservationService
 {
     private static readonly TimeSpan StartTimeGranularity = TimeSpan.FromMinutes(30);
+    private const int MaxActiveReservationsPerUser = 3;
+    private const int BookingWindowDays = 3;
 
     public async Task<ReservationResponse> CreateAsync(
         string userId, CreateReservationRequest request, CancellationToken ct = default)
@@ -20,9 +22,16 @@ public class ReservationService(
         var chargerId = request.ChargerId!.Value;
         var startsAt = request.StartsAt!.Value.ToUniversalTime();
         var endsAt = startsAt.AddHours(request.Hours);
+        var now = timeProvider.GetUtcNow();
 
-        if (startsAt < timeProvider.GetUtcNow())
+        if (startsAt < now)
             throw new InvalidReservationException("A reservation cannot start in the past.");
+
+        var bookingWindowEnd = new DateTimeOffset(now.UtcDateTime.Date, TimeSpan.Zero)
+            .AddDays(BookingWindowDays);
+
+        if (startsAt >= bookingWindowEnd)
+            throw new ReservationTooFarAheadException(BookingWindowDays);
 
         if (startsAt.UtcTicks % StartTimeGranularity.Ticks != 0)
             throw new InvalidReservationException(
@@ -33,6 +42,12 @@ public class ReservationService(
 
         if (!chargerExists)
             throw new ChargerNotFoundException(chargerId);
+
+        var activeReservations = await db.Reservations.CountAsync(
+            reservation => reservation.UserId == userId && reservation.EndsAt > now, ct);
+
+        if (activeReservations >= MaxActiveReservationsPerUser)
+            throw new ReservationLimitReachedException(MaxActiveReservationsPerUser);
 
         var overlaps = await db.Reservations.AnyAsync(
             existing => existing.ChargerId == chargerId
@@ -86,6 +101,31 @@ public class ReservationService(
                 reservation.EndsAt))
             .ToListAsync(ct);
 
+    public async Task<IReadOnlyList<ReservedSlotResponse>> GetReservedSlotsAsync(
+    long chargerId, string? userId, CancellationToken ct = default)
+    {
+        var chargerExists = await db.Chargers
+            .AnyAsync(charger => charger.Id == chargerId, ct);
+
+        if (!chargerExists)
+            throw new ChargerNotFoundException(chargerId);
+
+        var now = timeProvider.GetUtcNow();
+        var bookingWindowEnd = GetBookingWindowEnd(now);
+
+        return await db.Reservations
+            .AsNoTracking()
+            .Where(reservation => reservation.ChargerId == chargerId
+                                  && reservation.EndsAt > now
+                                  && reservation.StartsAt < bookingWindowEnd)
+            .OrderBy(reservation => reservation.StartsAt)
+            .Select(reservation => new ReservedSlotResponse(
+                reservation.StartsAt,
+                reservation.EndsAt,
+                userId != null && reservation.UserId == userId))
+            .ToListAsync(ct);
+    }
+
     public async Task<ReservationResponse> GetByIdAsync(
         string userId, long reservationId, CancellationToken ct = default) =>
         await db.Reservations
@@ -113,4 +153,7 @@ public class ReservationService(
 
         logger.LogInformation("Reservation {ReservationId} cancelled.", reservationId);
     }
+
+    private static DateTimeOffset GetBookingWindowEnd(DateTimeOffset now) =>
+    new DateTimeOffset(now.UtcDateTime.Date, TimeSpan.Zero).AddDays(BookingWindowDays);
 }

@@ -14,4 +14,7 @@ public interface IReservationService
         string userId, long reservationId, CancellationToken ct = default);
 
     Task CancelAsync(string userId, long reservationId, CancellationToken ct = default);
+
+    Task<IReadOnlyList<ReservedSlotResponse>> GetReservedSlotsAsync(
+       long chargerId, string? userId, CancellationToken ct = default);
 }
