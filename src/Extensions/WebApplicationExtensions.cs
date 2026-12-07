@@ -18,7 +18,10 @@ public static class WebApplicationExtensions
         }
 
         app.UseStatusCodePages();
-        app.UseHttpsRedirection();
+        if (!app.Environment.IsDevelopment())
+        {
+            app.UseHttpsRedirection();
+        }
         app.UseCors(StrictCorsExtensions.PolicyName);
         app.UseRateLimiter();
         app.UseAuthorization();
