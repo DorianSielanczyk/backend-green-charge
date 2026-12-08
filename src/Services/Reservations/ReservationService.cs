@@ -1,6 +1,7 @@
 ﻿using GreenCharge.API.Data;
 using GreenCharge.API.Data.Entities;
 using GreenCharge.API.DTOs;
+using GreenCharge.API.Common;
 using GreenCharge.API.ErrorHandling;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -27,8 +28,7 @@ public class ReservationService(
         if (startsAt < now)
             throw new InvalidReservationException("A reservation cannot start in the past.");
 
-        var bookingWindowEnd = new DateTimeOffset(now.UtcDateTime.Date, TimeSpan.Zero)
-            .AddDays(BookingWindowDays);
+        var bookingWindowEnd = GetBookingWindowEnd(now);
 
         if (startsAt >= bookingWindowEnd)
             throw new ReservationTooFarAheadException(BookingWindowDays);
@@ -155,5 +155,5 @@ public class ReservationService(
     }
 
     private static DateTimeOffset GetBookingWindowEnd(DateTimeOffset now) =>
-    new DateTimeOffset(now.UtcDateTime.Date, TimeSpan.Zero).AddDays(BookingWindowDays);
+     UkTime.StartOfDay(UkTime.DateOf(now).AddDays(BookingWindowDays));
 }

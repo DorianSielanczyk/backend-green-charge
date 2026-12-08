@@ -28,7 +28,7 @@ public static class ServiceCollectionExtensions
                 options.InvalidModelStateResponseFactory = ValidationProblemDetailsFactory.Create);
 
         services.AddApiDocumentation();
-        services.AddProxyForwardedHeaders();
+        services.AddProxyForwardedHeaders(configuration);
         services.AddRateLimiting(configuration);
         services.AddCaching(configuration);
         services.AddCarbonIntensity(configuration);

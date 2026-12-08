@@ -14,7 +14,7 @@ public class RateLimitingOptions
     public RateLimitPolicyOptions Read { get; init; } = new() { PermitLimit = 60 };
 
     [ValidateObjectMembers]
-    public RateLimitPolicyOptions Write { get; init; } = new() { PermitLimit = 5 };
+    public RateLimitPolicyOptions Write { get; init; } = new() { PermitLimit = 30 };
 }
 
 public class RateLimitPolicyOptions

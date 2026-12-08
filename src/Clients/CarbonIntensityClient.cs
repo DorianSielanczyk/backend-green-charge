@@ -18,7 +18,7 @@ public class CarbonIntensityClient(HttpClient httpClient, ILogger<CarbonIntensit
 
         logger.LogInformation("Fetching generation mix from Carbon Intensity: {Url}", url);
 
-        CarbonIntensityGenerationResponse? response;
+        RawResponse? response;
 
         try
         {
@@ -26,7 +26,7 @@ public class CarbonIntensityClient(HttpClient httpClient, ILogger<CarbonIntensit
 
             EnsureSuccessStatusCode(httpResponse, url);
 
-            response = await httpResponse.Content.ReadFromJsonAsync<CarbonIntensityGenerationResponse>(ct);
+            response = await httpResponse.Content.ReadFromJsonAsync<RawResponse>(ct);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -53,7 +53,36 @@ public class CarbonIntensityClient(HttpClient httpClient, ILogger<CarbonIntensit
 
         logger.LogInformation("Received {Count} intervals", response.Data?.Count ?? 0);
 
-        return response;
+        return KeepUsableIntervals(response, url);
+    }
+
+    private CarbonIntensityGenerationResponse KeepUsableIntervals(RawResponse response, string url)
+    {
+        var received = response.Data ?? [];
+
+        var usable = received
+            .Where(interval => interval is { From: not null, To: not null }
+                               && interval.To > interval.From)
+            .Select(interval => new CarbonIntensityData(
+                interval!.From!.Value,
+                interval.To!.Value,
+                (interval.GenerationMix ?? [])
+                    .Where(mix => !string.IsNullOrWhiteSpace(mix?.Fuel) && mix.Percentage is not null)
+                    .Select(mix => new GenerationMix(mix!.Fuel!, mix.Percentage!.Value))
+                    .ToList()))
+            .Where(interval => interval.GenerationMix.Count > 0)
+            .DistinctBy(interval => interval.From)
+            .OrderBy(interval => interval.From)
+            .ToList();
+
+        if (usable.Count < received.Count)
+        {
+            logger.LogWarning(
+                "Skipped {Skipped} of {Received} intervals with incomplete data for {Url}",
+                received.Count - usable.Count, received.Count, url);
+        }
+
+        return new CarbonIntensityGenerationResponse(usable);
     }
 
     private static string Format(DateTimeOffset value) =>

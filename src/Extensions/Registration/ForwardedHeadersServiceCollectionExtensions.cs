@@ -6,8 +6,14 @@ public static class ForwardedHeadersServiceCollectionExtensions
 {
     private const string ClientIpHeader = "CF-Connecting-IP";
 
-    public static IServiceCollection AddProxyForwardedHeaders(this IServiceCollection services)
+    public static IServiceCollection AddProxyForwardedHeaders(
+        this IServiceCollection services, IConfiguration configuration)
     {
+        if (!configuration.GetValue<bool>("ForwardedHeaders:TrustCloudflareClientIp"))
+        {
+            return services;
+        }
+
         services.Configure<ForwardedHeadersOptions>(options =>
         {
             options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;

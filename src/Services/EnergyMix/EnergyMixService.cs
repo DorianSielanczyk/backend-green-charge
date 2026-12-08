@@ -1,4 +1,5 @@
 ﻿using GreenCharge.API.Clients;
+using GreenCharge.API.Common;
 using GreenCharge.API.DTOs;
 using GreenCharge.API.Enums;
 
@@ -17,7 +18,8 @@ namespace GreenCharge.API.Services.EnergyMix
 
             return response.Data
                 .Where(interval => interval.From >= from && interval.From < to)
-                .GroupBy(interval => UkDate(interval.From))
+                .GroupBy(interval => UkTime.DateOf(interval.From))
+                .OrderBy(dayGroup => dayGroup.Key)
                 .Select(CalculateDailySummary)
                 .ToList();
         }
@@ -43,21 +45,20 @@ namespace GreenCharge.API.Services.EnergyMix
                 fuel => fuel.Key,
                 fuel => Math.Round(fuel.Value, 2));
 
-            return new DailySummaryResponse(dayGroup.Key, cleanEnergyPercentage, dailyMix, intervalCount);
+            var isComplete = intervalCount >= ExpectedIntervalCount(dayGroup.Key);
+
+            return new DailySummaryResponse(
+                dayGroup.Key, cleanEnergyPercentage, dailyMix, intervalCount, isComplete);
         }
+
+        private static int ExpectedIntervalCount(DateOnly day) =>
+            (int)((UkTime.StartOfDay(day.AddDays(1)) - UkTime.StartOfDay(day)).TotalMinutes / 30);
 
         private (DateTimeOffset From, DateTimeOffset To) GetForecastWindow()
         {
-            var now = timeProvider.GetUtcNow();
-            var from = new DateTimeOffset(now.Year, now.Month, now.Day, 0, 0, 0, TimeSpan.Zero);
+            var today = UkTime.DateOf(timeProvider.GetUtcNow());
 
-            return (from, from.AddDays(3));
+            return (UkTime.StartOfDay(today), UkTime.StartOfDay(today.AddDays(3)));
         }
-
-        private static readonly TimeZoneInfo UkTimeZone =
-             TimeZoneInfo.FindSystemTimeZoneById("Europe/London");
-
-        private static DateOnly UkDate(DateTimeOffset instant) =>
-            DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(instant, UkTimeZone).DateTime);
     }
 }
