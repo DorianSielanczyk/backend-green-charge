@@ -19,7 +19,9 @@ public class BestChargingWindowEndpointTests(WebApplicationFactory<Program> fact
     private static readonly DateTimeOffset Midnight = new(2026, 12, 5, 0, 0, 0, TimeSpan.Zero);
 
     private HttpClient CreateClient(ICarbonIntensityClient client) =>
-        factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+        factory.WithWebHostBuilder(builder => builder
+            .UseSetting("Database:MigrateOnStartup", "false")
+            .ConfigureServices(services =>
         {
             services.RemoveAll<ICarbonIntensityClient>();
             services.AddSingleton(client);

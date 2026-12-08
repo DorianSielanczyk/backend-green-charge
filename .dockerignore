@@ -1,0 +1,15 @@
+**/bin/
+**/obj/
+**/logs/
+**/*.user
+**/*.Backup.tmp
+.git
+.github
+.vs
+.vscode
+.idea
+tests/
+Dockerfile
+.dockerignore
+docker-compose*.yml
+README.md

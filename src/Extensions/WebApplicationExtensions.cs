@@ -13,7 +13,7 @@ public static class WebApplicationExtensions
         app.UseSerilogRequestLogging();
         app.UseExceptionHandler();
 
-        if (app.Environment.IsDevelopment())
+        if (app.Configuration.GetValue("Swagger:Enabled", app.Environment.IsDevelopment()))
         {
             app.UseSwagger();
             app.UseSwaggerUI();

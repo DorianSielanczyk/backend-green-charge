@@ -1,0 +1,31 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: greencharge
+      POSTGRES_USER: greencharge
+      POSTGRES_PASSWORD: greencharge
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U greencharge -d greencharge"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Default: "Host=db;Port=5432;Database=greencharge;Username=greencharge;Password=greencharge"
+      PORT: "8080"
+    ports:
+      - "5072:8080"
+
+volumes:
+  pgdata:

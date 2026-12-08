@@ -20,7 +20,9 @@ public class EnergyMixEndpointTests
     private static HttpClient CreateClient(ICarbonIntensityClient fake) =>
         new WebApplicationFactory<Program>()
             .WithWebHostBuilder(builder =>
-                builder.ConfigureServices(services =>
+                builder
+                .UseSetting("Database:MigrateOnStartup", "false")
+                .ConfigureServices(services =>
                 {
                     services.RemoveAll<ICarbonIntensityClient>();
                     services.AddSingleton(fake);
